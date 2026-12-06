@@ -149,11 +149,13 @@
 
 
 
+
 <!--STARTS_HERE_QUOTE_CARD-->
 <p align="center">
-    <img src="https://readme-daily-quotes.vercel.app/api?author=Robert%20Greene&quote=What%20kills%20the%20creative%20force%20is%20not%20age%20or%20lack%20of%20talent%2C%20but%20our%20own%20spirit%2C%20our%20own%20attitude.&theme=dark&bg_color=060607&author_color=8d8d88&accent_color=f2f0eb" alt="Quote of the day">
+    <img src="https://readme-daily-quotes.vercel.app/api?author=Albus%20Dumbledore&quote=It%20matters%20not%20what%20someone%20is%20born%2C%20but%20what%20they%20grow%20to%20be.&theme=dark&bg_color=060607&author_color=8d8d88&accent_color=f2f0eb" alt="Quote of the day">
 </p>
 <!--ENDS_HERE_QUOTE_CARD-->
+
 
 
 
