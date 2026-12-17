@@ -160,11 +160,13 @@
 
 
 
+
 <!--STARTS_HERE_QUOTE_CARD-->
 <p align="center">
-    <img src="https://readme-daily-quotes.vercel.app/api?author=Unknown&quote=What%20most%20people%20need%20to%20learn%20in%20life%20is%20how%20to%20love%20people%20and%20use%20things%20instead%20of%20using%20people%20and%20loving%20things.&theme=dark&bg_color=060607&author_color=8d8d88&accent_color=f2f0eb" alt="Quote of the day">
+    <img src="https://readme-daily-quotes.vercel.app/api?author=Andrew%20Carnegie&quote=TEAMWORK%3A%20the%20fuel%20that%20allows%20common%20people%20attain%20uncommon%20results.&theme=dark&bg_color=060607&author_color=8d8d88&accent_color=f2f0eb" alt="Quote of the day">
 </p>
 <!--ENDS_HERE_QUOTE_CARD-->
+
 
 
 
