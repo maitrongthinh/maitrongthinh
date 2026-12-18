@@ -161,11 +161,13 @@
 
 
 
+
 <!--STARTS_HERE_QUOTE_CARD-->
 <p align="center">
-    <img src="https://readme-daily-quotes.vercel.app/api?author=Andrew%20Carnegie&quote=TEAMWORK%3A%20the%20fuel%20that%20allows%20common%20people%20attain%20uncommon%20results.&theme=dark&bg_color=060607&author_color=8d8d88&accent_color=f2f0eb" alt="Quote of the day">
+    <img src="https://readme-daily-quotes.vercel.app/api?author=Thomas%20Jefferson&quote=Every%20day%20is%20lost%20in%20which%20we%20do%20not%20learn%20something%20useful.%20Man%20has%20no%20nobler%20or%20more%20valuable%20possession%20than%20time.&theme=dark&bg_color=060607&author_color=8d8d88&accent_color=f2f0eb" alt="Quote of the day">
 </p>
 <!--ENDS_HERE_QUOTE_CARD-->
+
 
 
 
