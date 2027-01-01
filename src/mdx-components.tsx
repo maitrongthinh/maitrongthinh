@@ -12,18 +12,18 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     // Every MDX file on the site is a note, so the reading shell can live here
     // instead of in a route layout — which keeps the notes index full-bleed.
     wrapper: ({ children }) => (
-      <main className="mx-auto w-full max-w-[820px] px-5 pb-24 pt-32 sm:px-8 sm:pt-40">
+      <main id="main" className="mx-auto w-full max-w-[820px] px-5 pb-32 pt-32 sm:px-8 sm:pt-40">
         {children}
       </main>
     ),
     h1: (props) => (
       <h1
-        className="font-display mb-6 mt-14 text-[10vw] leading-[0.9] sm:text-[4vw]"
+        className="mb-8 mt-12 text-[clamp(2.4rem,6vw,4.5rem)] font-semibold leading-[1] tracking-[-0.045em]"
         {...props}
       />
     ),
     h2: (props) => (
-      <h2 className="font-display mb-4 mt-14 border-t border-rule pt-6 text-2xl sm:text-3xl" {...props} />
+      <h2 className="mb-4 mt-14 text-2xl font-semibold tracking-[-0.03em] sm:text-3xl" {...props} />
     ),
     h3: (props) => <h3 className="label mb-3 mt-10 text-ink" {...props} />,
     p: (props) => (

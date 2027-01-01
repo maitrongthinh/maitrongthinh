@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * One `requestAnimationFrame` loop for everything that is not React and not R3F.
+ * One `requestAnimationFrame` loop for everything that is not React.
  *
  * Before this existed, each cursor-driven module ran its own RAF: the pointer
  * store, the scroll store, the custom cursor, the spotlight mask, the video band,
@@ -14,7 +14,7 @@
  * must be updated before anything reads them, or half the page renders this
  * frame's pointer and half renders the last one. `priority` is that contract —
  * lower runs first. Use `PRIORITY.store` for anything that writes shared state
- * and `PRIORITY.write` for anything that touches the DOM or a Three object.
+ * and `PRIORITY.write` for anything that touches the DOM.
  *
  * `dt` is seconds since the previous tick, clamped: a tab that was backgrounded
  * for a minute must not be handed a 60-second delta, or every eased value in the
@@ -24,7 +24,7 @@
 export const PRIORITY = {
   /** Shared state (pointer, scroll). Runs first. */
   store: 0,
-  /** Anything reading that state to drive the DOM or a Three.js object. */
+  /** Anything reading that state to drive the DOM. */
   write: 10,
 } as const;
 

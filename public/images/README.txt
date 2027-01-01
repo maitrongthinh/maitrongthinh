@@ -1,7 +1,2 @@
-Two hero layers for the cursor spotlight, same dimensions, same shot in two states:
-  hero-base.webp    always visible
-  hero-reveal.webp  only visible inside the spotlight
-
-Optional project screenshots: point Project.image in src/content/content.ts at them.
-
-With no images here the spotlight inverts the live 3D scene instead.
+Images served by the site. Most are generated: see docs/SITE.md, section 2, for which
+script or screenshot each one comes from. Edit the sources in assets/, not these.

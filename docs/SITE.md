@@ -1,143 +1,74 @@
 # Portfolio
 
-Brutalist black-and-white portfolio. Next.js static export, React Three Fiber scene,
-audio-reactive geometry, cursor-driven spotlight reveal. Deploys to GitHub Pages with
-no server.
+Next.js static export on GitHub Pages. No server and no database.
 
-The root [`README.md`](../README.md) is the GitHub **profile** README — this repo is
-named after the account, so GitHub renders that file on the profile page. This is the
-project documentation; deployment lives in [`DEPLOY.md`](../DEPLOY.md).
+The page tells one story. The hero opens on a rock covered in moss and flowers. The moss
+burns off around the cursor and grows back behind it; scrolling burns the rest. Over the
+last screen, on the same rock, it grows back.
+
+The root [`README.md`](../README.md) is the GitHub **profile** README. This is the project
+documentation; deployment lives in [`DEPLOY.md`](../DEPLOY.md).
 
 ```bash
 npm install
 npm run dev        # http://localhost:3000
 npm run build      # static export into out/
-npm run serve:out  # serve out/ at http://localhost:4173 — check this before deploying
+npm run serve:out  # serve out/ at http://localhost:4173, check this before deploying
+npm run lint
+npm run typecheck
 ```
 
 ---
 
-## 1. Put your content in
+## 1. Content
 
-**Edit one file: [`src/content/content.ts`](../src/content/content.ts).** No component needs
-touching.
+**Edit one file: [`src/content/content.ts`](../src/content/content.ts).**
 
 | What | Where |
 | --- | --- |
-| Name, role, tagline, location, bio, socials | `site` |
-| GitHub username for the live stats and the repo import | `site.githubUser` |
-| Email / Discord, and which one the CTAs use | `contact`, `primaryContact` |
-| Hand-written projects (title, year, role, blurb, stack, links) | `featuredProjects` |
-| Which GitHub repos join the work index | `showcaseRepos`, `repoOverrides` |
-| Skill groups and levels | `skills` |
-| Work + education timeline | `timeline` |
-| Playlist track titles and file paths | `playlist` |
+| Name, role, tagline, about text, socials, public URL | `site` |
+| Email and Discord | `contact` |
+| The project with its own screen | `featured` |
+| The other projects | `showcaseRepos` |
+| Tools, and where each is in use | `skills` |
+| Timeline | `timeline` |
+| Sound | `soundtrack` |
 | Notes index | `notes` |
-| Nav labels | `nav` |
+| Menu | `nav` |
 
-`site.tagline` is an array — one entry per headline line. Two short words per line reads
-best at the size it is set.
+**Email.** With `contact.email` set, the address is listed with the other channels and the
+form offers Gmail and the mail app next to Discord. Empty, it offers Discord alone.
 
-### The work index is half hand-written, half imported
+**Projects.** Title, description and stack are written by hand in `showcaseRepos`; year and
+link are refreshed from GitHub at build time. A build without network still has every row.
 
-`featuredProjects` rows are written by hand and always come first. Everything after them is
-pulled from `https://api.github.com/users/<githubUser>/repos` **at build time** and mapped
-in `importedProjects()` ([`src/lib/github.ts`](../src/lib/github.ts)).
-
-```ts
-export const showcaseRepos: string[] = ['ai-minecraft', 'webtrasua'];
-```
-
-- Names in `showcaseRepos` are an **allowlist**, matched case-insensitively. Only these
-  repos appear — scratch repos and half-finished experiments stay hidden.
-- Empty the array and the six most recently pushed repos are used instead.
-- Title, year, stack, and star count come from the API, so renaming a repo or pushing to it
-  updates the site on the next build. **The description shown is the repo's own GitHub
-  description** — write one line there and the row fills itself. Repos with no description
-  fall back to `emptyBlurb`.
-- To override anything per repo without leaving GitHub as the source of truth:
-
-```ts
-export const repoOverrides: Record<string, RepoOverride> = {
-  'ai-minecraft': { title: 'MINECRAFT AGENT', blurb: 'Custom sentence for this one.' },
-};
-```
-
-### Email vs Discord
-
-`contact.email` is the switch. With an address set, every CTA is a `mailto:` and the contact
-form composes the message. With it empty, `primaryContact` points at `contact.discordInvite`
-instead and the form copies the brief to the clipboard before opening the invite — no dead
-`mailto:` links anywhere on the page.
+**GitHub section.** Fetched at build time in [`src/lib/github.ts`](../src/lib/github.ts).
+What cannot be fetched is left out of the page. Nothing is ever filled in with made-up
+numbers.
 
 ---
 
-## 2. Drop your assets in
+## 2. Assets
 
-### Music — `public/audio/`
+| File | What it is | Made by |
+| --- | --- | --- |
+| `public/images/land-bare.webp`, `land-grown.webp` | The landscape in its two states, cut out of the black so the name can sit behind the ridge | `python scripts/bake-land.py` from `assets/land-*.webp` |
+| `public/images/hero-sprites.webp` | The head, 24 tiles from left profile to right | `python scripts/bake-sprites.py` from `assets/hero.mp4` |
+| `public/images/nemobot.webp` | The product shot | Screenshot of nemobot.bond |
+| `public/og.jpg` | Image shown when the link is shared, 1200x630 | Screenshot of the hero |
+| `src/fonts/` | Archivo, Inter, JetBrains Mono, self-hosted (SIL OFL) | |
 
-Copy your mp3s in and name them to match `playlist` in `content.ts`:
+The Python scripts need `ffmpeg`, Pillow and numpy, and only when an asset changes.
 
-```
-public/audio/track-01.mp3
-public/audio/track-02.mp3
-public/audio/track-03.mp3
-```
-
-Any browser-playable format works. Add or remove tracks by editing the `playlist` array.
-
-Until files exist the player shows `DROP MP3 → /public/audio` and the 3D scene falls
-back to a synthetic pulse, so nothing looks broken.
-
-The player builds a Web Audio graph on the first click (browsers block audio before a
-gesture) and feeds bass / mid / treble levels into the geometry: bass pushes the slabs
-apart, overall level scales them, treble brightens the wireframe.
-
-### Hero spotlight images — `public/images/` (in place)
-
-```
-public/images/hero-base.webp     always visible
-public/images/hero-reveal.webp   only visible inside the cursor spotlight
-```
-
-Both files are committed — the same 1280x724 shot in two states (bare rock / overgrown), so
-the spotlight reads as an X-ray rather than two unrelated pictures. Replace them with any
-pair at matching dimensions.
-
-Knobs live in `heroLayers` in `content.ts`: `radius` and `ease` for the spotlight size and
-trail, and `swap: true` to flip which of the two is the base and which is revealed.
-
-With no images present the spotlight inverts the live 3D scene inside the mask instead. That
-is a real fallback, not a placeholder; it looks intentional.
-
-The pair renders inside a framed figure under the headline, not full-bleed behind it. Both
-images are dark and coloured, and bleeding them behind the type would break the
-black-on-paper contract the rest of the site keeps.
-
-### Hero video — `public/video/hero.mp4` (in place)
-
-Committed, 3.5 MB. It fills the motion-study band under the hero
-([`ScrubBand.tsx`](../src/components/hero/ScrubBand.tsx)) — grayscaled on an ink slab, with
-horizontal mouse movement scrubbing the timeline on desktop and a plain loop on mobile. If
-the file is absent the component removes itself on the first load error and the band
-collapses to black.
-
-`ScrubVideo` takes its own `className`, so the same scrubbing logic can be dropped anywhere
-else with different framing.
-
-### Project screenshots (optional)
-
-Put images anywhere in `public/images/` and set `image: '/images/whatever.webp'` on a
-project. Without one, the hover preview draws a generated stripe field.
+**Sound.** By default the site plays a generated piece ([`src/lib/ambient.ts`](../src/lib/ambient.ts)).
+To use a track, put an mp3 in `public/audio/` and set `soundtrack.src` to
+`'/audio/your-file.mp3'`. Only publish music you have the rights to.
 
 ---
 
-## 3. Write notes
+## 3. Notes
 
-Each note is an MDX route plus one row in the index.
-
-1. Create `src/app/notes/<slug>/page.mdx`
-2. Start it with the meta block and end it with the footer:
+1. Create `src/app/notes/<slug>/page.mdx`:
 
 ```mdx
 import NoteMeta from '@/components/notes/NoteMeta';
@@ -149,151 +80,35 @@ export const metadata = { title: 'Your title', description: 'One line.' };
 
 # Your title
 
-Plain Markdown from here. Styling comes from `src/mdx-components.tsx` —
-you never write a className.
+Plain Markdown from here.
 
 <NoteFooter slug="your-slug" />
 ```
 
-3. Add the row to `notes` in `content.ts` (slug, title, date, readingTime, summary, tags).
-
-The list is manual because a static export cannot read the filesystem at request time,
-and one array is less machinery than a frontmatter crawler for a handful of posts.
+2. Add a row to `notes` in `content.ts`.
 
 ---
 
-## 4. Deploy
+## 4. How it is built
 
-Full walkthrough, including the Windows/Git Bash gotchas: [`DEPLOY.md`](../DEPLOY.md).
-Short version:
-
-### As shipped — `maitrongthinh/maitrongthinh`
-
-The repo name equals the account name, which makes it the **profile** repo, not a user
-site. Pages therefore serves it as a project page at
-`maitrongthinh.github.io/maitrongthinh/`, and the workflow sets
-`BASE_PATH: '/maitrongthinh'` to match.
-
-1. Push to `main`.
-2. Repository **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-
-[`.github/workflows/deploy.yml`](../.github/workflows/deploy.yml) builds and deploys on
-every push to `main`, plus once a day so the GitHub stats and the imported repo rows stay
-fresh. The build uses the workflow's own `GITHUB_TOKEN` for the API calls, which raises the
-rate limit from 60 requests an hour to 5,000 — no secret to add.
-
-### User site — `<username>.github.io`
-
-Name the repository exactly `maitrongthinh.github.io` and set `BASE_PATH: ''`. The site
-then serves from the domain root and no path prefix is needed anywhere.
-
-### Any other project site — `<username>.github.io/<repo>`
-
-Set `BASE_PATH` to `/<repo>` in the workflow's build step:
-
-```yaml
-env:
-  BASE_PATH: '/portfolio'
-```
-
-`next.config.mjs` picks it up for `basePath` and `assetPrefix`. Locally:
-
-```bash
-BASE_PATH=/portfolio npm run build
-```
-
-Anything under `public/` referenced by hand must go through `asset()`
-([`src/lib/asset.ts`](../src/lib/asset.ts)) — `basePath` only rewrites URLs Next itself
-emits, so a literal `/video/hero.mp4` 404s under a prefix.
-
-### Custom domain
-
-Put a `CNAME` file containing your domain in `public/`, and set the domain under
-Settings → Pages.
-
----
-
-## 5. How it works
-
-```
-src/
-  app/
-    layout.tsx           font loading, provider stack, nav, footer
-    page.tsx             server component — fetches GitHub data, composes sections
-    globals.css          Tailwind v4 theme tokens, keyframes, reduced-motion rules
-    notes/               MDX routes
-  components/
-    three/               Scene, Monolith, CameraRig, Dust, postprocessing
-    hero/                Hero, RevealLayer (spotlight), ScrubBand, ScrubVideo
-    sections/            About, Projects, Skills, Experience, GithubStats, Notes, Contact
-    audio/               AudioProvider (Web Audio analyser), MusicPlayer
-    shell/               Preloader, Nav, Footer, CustomCursor, GrainOverlay, SmoothScroll
-    ui/                  RevealText, MagneticButton, Marquee, SectionHeading
-    notes/               NoteMeta, NoteFooter
-  lib/
-    pointer.ts           shared cursor state + single RAF loop
-    scrollState.ts       shared scroll state + single RAF loop
-    github.ts            build-time GitHub REST fetch, repo mapper, offline fallbacks
-  content/content.ts     all copy and data
-  hooks/                 useTypewriter, usePrefersReducedMotion, useIsMobile
-```
-
-**Cursor and scroll state live outside React.** Four separate effects read the pointer at
-60Hz; putting that in `useState` would mean four renders a frame for a value that only
-ends up in a transform. `lib/pointer.ts` and `lib/scrollState.ts` are refcounted module
-stores with one animation frame loop each — consumers read them from their own frame and
-write straight to the DOM or to Three.js objects.
-
-**The 3D structure is generated, not downloaded.** 44 instanced slabs from a seeded PRNG,
-arranged into four configurations (tower, exploded elevation, ring, wall) that cross-fade
-as you scroll. No GLB to download, so the page weighs a fraction of what a model-based
-scene would. To swap it for a real model, replace `components/three/Monolith.tsx` — the
-camera path and audio wiring do not care what they are pointed at.
-
-**The camera is on rails.** A `CatmullRomCurve3` through six points, sampled by scroll
-progress, with pointer parallax added after the sample so it never accumulates. Section
-order in `page.tsx` is also the camera's route — reorder sections and you change what is
-behind them.
-
-**Accessibility and mobile budget.** `prefers-reduced-motion` disables every animation,
-parks the spotlight, and skips the smooth-scroll layer entirely. Coarse pointers drop the
-postprocessing chain, custom cursor, magnetic buttons, and mouse scrubbing. Split text
-carries an `aria-label` with the per-character spans hidden from screen readers.
-
----
-
-## 6. Contact form
-
-There is no backend, and what submitting does depends on `contact.email` in `content.ts`:
-
-- **address set** — composes a `mailto:` with the selected services and the message
-  pre-filled and hands off to the visitor's mail client;
-- **address empty** (current state) — copies the same brief to the clipboard and opens
-  `contact.discordInvite` in a new tab, so the visitor only has to paste it in the server.
-
-Either way nothing is hosted and nothing is stored. The clipboard write needs a secure
-context; if it is refused the invite still opens.
-
-To use a hosted endpoint instead (Formspree, Basin, your own function), open
-[`src/components/sections/Contact.tsx`](../src/components/sections/Contact.tsx), point the
-form's `action` at it and delete the `onSubmit` handler.
-
----
-
-## 7. Tuning
-
-| Want | File | Knob |
-| --- | --- | --- |
-| Spotlight bigger / longer trail | `content.ts` | `heroLayers.radius`, `heroLayers.ease` |
-| Swap which hero image is revealed | `content.ts` | `heroLayers.swap` |
-| Which repos show up as work | `content.ts` | `showcaseRepos`, `repoOverrides` |
-| More or fewer slabs | `three/Monolith.tsx` | `COUNT` |
-| Different structure, same code | `three/Monolith.tsx` | the seed in `mulberry32(0x5eed)` |
-| Camera route | `three/CameraRig.tsx` | the `points` arrays |
-| Less grain / scanline | `shell/GrainOverlay.tsx` | opacity values |
-| Weaker glow | `three/Scene.tsx` | `Bloom intensity` |
-| Slower scroll | `shell/SmoothScroll.tsx` | Lenis `duration` |
-| Colours | `app/globals.css` | `@theme` block |
-
-Everything is square by design: `globals.css` forces `border-radius: 0` globally. Remove
-that rule if you ever want a rounded corner.
+- **One frame loop** ([`src/lib/ticker.ts`](../src/lib/ticker.ts)). Cursor and scroll live in
+  plain modules; consumers read them inside the loop and write to the DOM or to the
+  canvas.
+  React never re-renders for movement.
+- **The burning rock** ([`src/lib/burn.ts`](../src/lib/burn.ts)) is one WebGL2 rectangle
+  mixing two photographs by a heat map; no 3D library. The numbers to play with: `COOL`
+  (how fast moss returns), `MAX_HEAT` (how long a spot stays open), and `brush.r` in
+  [`LandPlate.tsx`](../src/components/land/LandPlate.tsx) (size of the hole). Until it has
+  loaded there is a plain image; without WebGL two CSS masks stand in.
+- **Scroll motion** is mostly CSS (`animation-timeline: view()`): `.settle`, `.slide-in`,
+  `.wedge`, `.approach`, `.grow-width` in `globals.css`. Browsers without it show the end
+  state. What needs a script is a small component in `src/components/ui/`: `RevealText`,
+  `ScrubWords`, `Digits`, `RowMotion`, `Ignite`, `Ribbon`, `Tilt`. A section that clips must
+  use `overflow-clip`, not `overflow-hidden`, or the CSS ones stop.
+- **Colour.** Black, bone, and one accent: `--color-ember`, for what is live, active or
+  focused. Every other colour comes from the artwork. `.slab-invert` swaps the tokens for a
+  paper section.
+- **Browser translation** rewrites text React is holding on to, which used to take the whole
+  page down. A small patch in `layout.tsx` makes that safe; display type is `translate="no"`.
+- **Reduced motion** turns off smooth scrolling, the pinned hero and every reveal. The
+  head and the fire still follow the cursor, because the visitor is the one moving them.

@@ -1,67 +1,27 @@
 import type { Metadata, Viewport } from 'next';
-import { Archivo_Black, Inter, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
+import { fontVariables } from './fonts';
 import { site } from '@/content/content';
 import SmoothScroll from '@/components/shell/SmoothScroll';
 import CustomCursor from '@/components/shell/CustomCursor';
-import GrainOverlay from '@/components/shell/GrainOverlay';
-import Preloader from '@/components/shell/Preloader';
 import Nav from '@/components/shell/Nav';
-import Footer from '@/components/shell/Footer';
 import { AudioProvider } from '@/components/audio/AudioProvider';
-import MusicPlayer from '@/components/audio/MusicPlayer';
 
-/**
- * Three faces, and every axis of each one is paid for on the critical path — the
- * five `<link rel="preload">` tags in the built HTML are all font files. So each
- * declaration below asks for the least that still renders the site correctly.
- *
- * `weight` is pinned rather than left open. Omitting it fetches the variable font,
- * whose whole weight axis ships in one file; the site uses exactly two weights —
- * 400 everywhere, and 600 for `<strong>` inside MDX notes. Naming them fetches
- * static instances instead, which is smaller than the axis for so few stops.
- * Nothing here animates `font-weight`, so there is no interpolation to lose.
- *
- * Only Inter carries `vietnamese`. The owner's name is the sole string with
- * diacritics — `MAI TRỌNG THỊNH` needs U+1ECC and U+1ECA, outside both `latin` and
- * `latin-ext` — and it renders once, in the About facts table, in the body face.
- * JetBrains Mono is `.label` only: uppercase ASCII keys, so its Vietnamese subset
- * was a preloaded file that could never draw a glyph.
- *
- * Archivo Black is published with `latin` and `latin-ext` only, so it cannot render
- * those two glyphs at all — the display face would fall back mid-word. That is why
- * `site.displayName` exists as an ASCII form and why the huge footer wordmark uses
- * it instead of `site.name`.
- */
-const archivo = Archivo_Black({
-  subsets: ['latin'],
-  weight: '400',
-  variable: '--font-archivo',
-  display: 'swap',
-});
-
-const inter = Inter({
-  subsets: ['latin', 'vietnamese'],
-  weight: ['400', '600'],
-  variable: '--font-inter',
-  display: 'swap',
-});
-
-const mono = JetBrains_Mono({
-  subsets: ['latin'],
-  weight: '400',
-  variable: '--font-mono-jb',
-  display: 'swap',
-});
+const title = `${site.name} — ${site.role}`;
+const description = `${site.tagline} ${site.about[0]}`;
 
 export const metadata: Metadata = {
-  title: `${site.name} — ${site.role}`,
-  description: site.bio[0],
+  metadataBase: new URL(site.url),
+  title: { default: title, template: `%s — ${site.name}` },
+  description,
   openGraph: {
-    title: `${site.name} — ${site.role}`,
-    description: site.bio[0],
+    title,
+    description,
     type: 'website',
+    siteName: site.name,
+    images: [{ url: '/og.jpg', width: 1200, height: 630, alt: site.name }],
   },
+  twitter: { card: 'summary_large_image' },
 };
 
 export const viewport: Viewport = {
@@ -69,20 +29,39 @@ export const viewport: Viewport = {
   colorScheme: 'dark',
 };
 
+/**
+ * Runs before the first paint. Marks the tab as already seen, so the opening curtain
+ * plays once per tab instead of on every page load.
+ */
+const SEEN = `try{if(sessionStorage.seen)document.documentElement.dataset.seen='';sessionStorage.seen=1}catch(e){}`;
+
+/**
+ * Lets the page survive being translated by the browser.
+ *
+ * Google Translate swaps text nodes for elements of its own. React still holds the old
+ * ones, and the next time it inserts or removes something beside them the browser throws
+ * and the whole page is replaced by an error screen. These two methods now work on
+ * whatever stands where the missing node was, and only then.
+ */
+const TRANSLATABLE = `(function(p){var i=p.insertBefore,r=p.removeChild;function at(o,n){while(n&&n.parentNode!==o)n=n.parentNode;return n||null}p.insertBefore=function(n,b){return i.call(this,n,b&&b.parentNode!==this?at(this,b):b)};p.removeChild=function(c){if(c&&c.parentNode!==this){var a=at(this,c);if(a)r.call(this,a);return c}return r.call(this,c)}})(Node.prototype)`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${archivo.variable} ${inter.variable} ${mono.variable}`}>
-      <body className="bg-ground text-ink font-sans antialiased overflow-x-hidden">
+    <html lang="en" className={fontVariables} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: `${SEEN};${TRANSLATABLE}` }} />
+      </head>
+      <body>
+        <a
+          href="#main"
+          className="button fixed left-4 top-4 z-[400] -translate-y-24 bg-ground focus-visible:translate-y-0"
+        >
+          Skip to content
+        </a>
         <AudioProvider>
-          <Preloader />
           <CustomCursor />
-          <GrainOverlay />
           <Nav />
-          <SmoothScroll>
-            {children}
-            <Footer />
-          </SmoothScroll>
-          <MusicPlayer />
+          <SmoothScroll>{children}</SmoothScroll>
         </AudioProvider>
       </body>
     </html>

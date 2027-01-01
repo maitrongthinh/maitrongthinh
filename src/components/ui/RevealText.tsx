@@ -7,111 +7,82 @@ import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 
 type Props = {
   text: string;
-  /** Element to render. Defaults to a span. */
-  as?: 'h1' | 'h2' | 'h3' | 'p' | 'span' | 'div';
   className?: string;
   /** Seconds before the first character moves. */
   delay?: number;
   /** Animate when scrolled into view instead of immediately on mount. */
   onScroll?: boolean;
+  /** The caller already provides the text to assistive tech. */
+  decorative?: boolean;
 };
 
 /**
- * Splits `text` into per-character spans and rises them into place with a stagger.
+ * Splits `text` into characters and raises each from behind its own baseline.
  *
- * Characters are wrapped in a clipping span so each one slides up from behind its
- * own baseline rather than fading in place. Words are kept intact with
- * `inline-block` + `whitespace-nowrap` wrappers so the line still breaks at word
- * boundaries — splitting into bare characters is the usual bug here and produces
- * text that wraps mid-word.
+ * Every character sits in a clipping box. The box is padded and pulled back by the
+ * same amount: with a bare `overflow: hidden` the tight tracking left each box
+ * narrower than its glyph, so round letters lost their right edge, and the marks
+ * under `Ọ` and `Ị` were cut off.
  *
- * The original string stays in an `aria-label`, and the split spans are hidden
- * from assistive tech, so screen readers read a sentence rather than letters.
+ * Without JavaScript the text is simply there; it is hidden only once the script
+ * that will reveal it is running.
  */
 export default function RevealText({
   text,
-  as: Tag = 'span',
   className = '',
   delay = 0,
   onScroll = true,
+  decorative = false,
 }: Props) {
-  const ref = useRef<HTMLElement>(null);
+  const ref = useRef<HTMLSpanElement>(null);
   const reduced = usePrefersReducedMotion();
 
   useEffect(() => {
     const el = ref.current;
     if (!el || reduced) return;
-
     gsap.registerPlugin(ScrollTrigger);
 
-    const chars = el.querySelectorAll<HTMLElement>('[data-char]');
-    if (!chars.length) return;
-
-    /*
-     * Hand the transform over to GSAP before tweening it.
-     *
-     * The spans are rendered with an inline `translateY(118%)` so the split text is
-     * already hidden on the first paint, before this effect can run. The trap is
-     * that `getComputedStyle` reports that percentage as a resolved pixel matrix,
-     * and GSAP records whatever it finds as the element's *base* transform, then
-     * composes `yPercent` on top of it. So the tween ran from 118%+181px to
-     * 0%+181px: it played, it completed, and every character finished exactly where
-     * it started — clipped out of sight by its own `overflow-hidden` wrapper. Every
-     * split heading on the site was invisible to anyone who had not asked for
-     * reduced motion, which is the one audience that never saw the bug.
-     *
-     * Clearing it here makes the base identity. `fromTo` re-applies the from-state
-     * in this same task, so no frame is ever painted with the text at rest.
-     */
-    gsap.set(chars, { clearProps: 'transform' });
-
     const tween = gsap.fromTo(
-      chars,
-      { yPercent: 118, rotate: 4 },
+      el.querySelectorAll('[data-char]'),
+      { yPercent: 130 },
       {
         yPercent: 0,
-        rotate: 0,
         duration: 1.05,
         ease: 'power4.out',
-        stagger: 0.018,
+        stagger: 0.022,
         delay,
-        scrollTrigger: onScroll
-          ? { trigger: el, start: 'top 88%', once: true }
-          : undefined,
+        scrollTrigger: onScroll ? { trigger: el, start: 'top 88%', once: true } : undefined,
       },
     );
 
     return () => {
       tween.scrollTrigger?.kill();
-      tween.kill();
+      tween.revert();
     };
   }, [delay, onScroll, reduced, text]);
 
   const words = text.split(' ');
 
   return (
-    <Tag ref={ref as never} className={className} aria-label={text}>
+    <span ref={ref} className={className}>
+      {!decorative && <span className="sr-only">{text}</span>}
       {words.map((word, wi) => (
-        <span key={`${word}-${wi}`} aria-hidden className="inline-block whitespace-nowrap">
-          {Array.from(word).map((char, ci) => (
-            <span
-              key={`${char}-${ci}`}
-              className="inline-block overflow-hidden align-bottom"
-              style={{ verticalAlign: 'bottom' }}
-            >
+        <span key={wi} aria-hidden translate="no">
+          <span className="inline-block whitespace-nowrap">
+            {Array.from(word).map((char, ci) => (
               <span
-                data-char
-                className="inline-block"
-                style={reduced ? undefined : { transform: 'translateY(118%)' }}
+                key={ci}
+                className="-mx-[0.06em] -mb-[0.24em] -mt-[0.1em] inline-block overflow-hidden px-[0.06em] pb-[0.24em] pt-[0.1em] align-top"
               >
-                {char}
+                <span data-char className="inline-block">
+                  {char}
+                </span>
               </span>
-            </span>
-          ))}
-          {/* Real space between words so line breaking still works. */}
-          {wi < words.length - 1 && <span className="inline-block">&nbsp;</span>}
+            ))}
+          </span>
+          {wi < words.length - 1 && ' '}
         </span>
       ))}
-    </Tag>
+    </span>
   );
 }

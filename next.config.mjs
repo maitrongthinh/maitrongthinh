@@ -3,15 +3,12 @@ import createMDX from '@next/mdx';
 /**
  * Static export config for GitHub Pages.
  *
- * Deploy target is `maitrongthinh/maitrongthinh`. A repo whose name equals the
- * username is GitHub's *profile* repo, not the user site — the user site would
- * have to be named `maitrongthinh.github.io` — so Pages serves this one as a
- * project page under `/maitrongthinh`. `BASE_PATH` is set in the deploy workflow
- * and both values below pick it up; local dev leaves it empty and serves at root.
+ * The site is served from its own domain (`public/CNAME`), at the root, so `BASE_PATH`
+ * is empty. Without the custom domain Pages would serve this repo as a project page
+ * under `/maitrongthinh`; setting `BASE_PATH` in the deploy workflow covers that.
  *
- * Anything that builds a URL by hand must prefix it with `NEXT_PUBLIC_BASE_PATH`
- * (see `src/lib/asset.ts`): `basePath` only rewrites what Next itself emits, so a
- * literal `/hero.mp4` in a `fetch` or a `<video src>` 404s under a sub-path.
+ * `basePath` only rewrites what Next itself emits. Anything in `public/` referenced by
+ * hand goes through `src/lib/asset.ts`.
  */
 const basePath = process.env.BASE_PATH ?? '';
 

@@ -9,51 +9,27 @@ bật Pages rồi push.
 https://github.com/maitrongthinh/maitrongthinh
 ```
 
-Repo trùng tên user, nên GitHub coi nó là **profile repo**: `README.md` ở gốc hiện
-lên trang profile. Nhưng **nó không phải user site**. User site bắt buộc phải tên
-`maitrongthinh.github.io`. Vì vậy Pages serve repo này như một **project page**,
-tức là dưới đường dẫn con:
+Site chạy ở domain riêng **https://thinh.2bd.net**, khai báo trong `public/CNAME`. Domain
+riêng nằm ở gốc, nên `BASE_PATH` trong `.github/workflows/deploy.yml` để trống.
 
-```
-https://maitrongthinh.github.io/maitrongthinh/
-```
+Repo trùng tên user nên GitHub coi nó là **profile repo**: `README.md` ở gốc hiện lên trang
+profile. Nếu bỏ domain riêng, Pages sẽ phục vụ site ở `/maitrongthinh/`. Khi đó xóa
+`public/CNAME` và đặt `BASE_PATH: '/maitrongthinh'`.
 
-Hệ quả duy nhất cần quan tâm: mọi URL phải có tiền tố `/maitrongthinh`. Đã cấu hình
-sẵn ở hai chỗ:
+`basePath` chỉ xử lý URL do Next tự phát ra. Ảnh và nhạc trong `public/` phải đi qua
+`asset()` ở `src/lib/asset.ts`, đừng viết `'/images/x.webp'` trần.
 
-- `.github/workflows/deploy.yml` → `BASE_PATH: '/maitrongthinh'`
-- `next.config.mjs` đọc biến đó cho cả `basePath` và `assetPrefix`
-
-`basePath` chỉ xử lý những URL do Next tự phát ra (`_next/...`, `next/link`). Đường
-dẫn viết tay tới `public/` thì không — nên chúng đi qua `asset()` trong
-`src/lib/asset.ts`. Thêm ảnh, video, nhạc mới thì bọc bằng `asset()`, đừng viết
-`'/images/x.webp'` trần.
-
-Muốn site chạy ở gốc domain: tạo repo `maitrongthinh.github.io`, đổi `BASE_PATH`
-thành `''`. Không cần sửa gì khác.
-
-## 2. Khởi tạo git và push
-
-Thư mục này chưa phải git repo. Từ `e:\portfolio`:
+## 2. Push
 
 ```bash
-git init -b main
-git add .
-git commit -m "feat: portfolio site"
-git remote add origin https://github.com/maitrongthinh/maitrongthinh.git
-git push -u origin main
+npm run lint && npm run build   # kiểm tra trước
+git add -A
+git commit -m "..."
+git push
 ```
 
-`.gitignore` đã loại `node_modules`, `.next`, `out` — không commit build output,
-Actions tự build.
-
-Nếu repo trên GitHub đã có commit (ví dụ README tạo lúc khởi tạo repo), push sẽ bị
-từ chối. Kéo về trước rồi push lại:
-
-```bash
-git pull --rebase origin main
-git push -u origin main
-```
+Workflow "trích dẫn mỗi ngày" tự commit vào `README.md`, nên push có thể bị từ chối. Khi đó
+chạy `git pull --rebase` rồi push lại.
 
 ## 3. Bật GitHub Pages
 
@@ -66,7 +42,7 @@ và bỏ qua workflow.
 ## 4. Chờ workflow
 
 Tab **Actions** → run "Deploy to GitHub Pages". Hai job: `build` rồi `deploy`.
-Xong thì site ở `https://maitrongthinh.github.io/maitrongthinh/`.
+Xong thì site ở `https://thinh.2bd.net`.
 
 Lần đầu mất 2–4 phút (cài dependencies). Lần sau nhanh hơn vì `cache: npm`.
 
@@ -85,46 +61,29 @@ Lần đầu mất 2–4 phút (cài dependencies). Lần sau nhanh hơn vì `ca
 
 ## Kiểm tra trước khi push
 
-`npm run serve:out` serve `out/` ở gốc, còn Pages serve nó dưới `/maitrongthinh`.
-Build có `BASE_PATH` mà serve ở gốc thì trắng trang — đó là bình thường, không phải
-lỗi. Muốn thử đúng hình dạng thật thì tạo một thư mục cha rồi trỏ vào:
-
 ```bash
-# build đúng như Actions build (Git Bash cần MSYS2_ENV_CONV_EXCL, nếu không
-# `/maitrongthinh` bị dịch thành đường dẫn Windows)
-MSYS2_ENV_CONV_EXCL=BASE_PATH BASE_PATH=/maitrongthinh npm run build
-
-mkdir -p .tmp-verify/subpath
-cmd //c "mklink /J .tmp-verify\subpath\maitrongthinh out"
-npx serve .tmp-verify/subpath -l 4174
-# http://localhost:4174/maitrongthinh/
+npm run build
+npm run serve:out   # http://localhost:4173
 ```
 
-Đây là chính xác những byte mà Pages sẽ serve. Chạy được ở đây thì chạy được trên
-Pages, trừ đúng một khác biệt: Pages có HTTPS và HTTP/2, localhost thì không.
+## Domain riêng
 
-Build thường (`npm run build`, không set `BASE_PATH`) vẫn chạy ở gốc `4173` như cũ —
-dùng cho dev, đừng dùng để kết luận về Pages.
+`public/CNAME` chứa đúng một dòng là domain. DNS cần 4 bản ghi `A` về GitHub Pages
+(`185.199.108.153`, `.109.153`, `.110.153`, `.111.153`). Sau khi DNS đã trỏ đúng, vào
+**Settings** → **Pages** và bật **Enforce HTTPS**. Nếu không bật được, chứng chỉ chưa được
+cấp: xóa domain ở ô Custom domain, lưu, rồi nhập lại.
 
-## Domain riêng (nếu cần sau này)
-
-Thêm file `public/CNAME` chứa đúng một dòng là domain, ví dụ `maitrongthinh.dev`.
-Nó sẽ được copy vào `out/`. Rồi trỏ DNS: `A` record về 4 IP của GitHub Pages
-(`185.199.108.153`, `.109.153`, `.110.153`, `.111.153`), hoặc `CNAME` về
-`maitrongthinh.github.io`.
-
-Domain riêng thì site về gốc domain — nhớ đổi `BASE_PATH` thành `''`, không thì mọi
-asset lệch thêm một cấp `/maitrongthinh`.
+Đổi domain thì sửa cả `site.url` trong `src/content/content.ts`.
 
 ## Lỗi thường gặp
 
 | Triệu chứng | Nguyên nhân |
 | --- | --- |
-| Trang trắng, console 404 hàng loạt `/_next/...` | `BASE_PATH` không khớp tên repo — repo `maitrongthinh` thì phải là `/maitrongthinh` |
-| Ảnh hero / video / nhạc 404 nhưng phần còn lại chạy | Đường dẫn `public/` viết trần, không bọc `asset()` |
+| Trang trắng, console 404 hàng loạt `/_next/...` | `BASE_PATH` không khớp: domain riêng thì để trống, còn `github.io` thì là `/maitrongthinh` |
+| Ảnh / nhạc 404 nhưng phần còn lại chạy | Đường dẫn `public/` viết trần, không bọc `asset()` |
 | CSS mất, chỉ còn HTML thô | `.nojekyll` không có trong `out/` |
 | Workflow không chạy | Pages Source vẫn là "Deploy from a branch" |
-| Số GitHub stats bị 0 | Rate limit — kiểm tra `GITHUB_TOKEN` có trong step `Build static export` |
+| Mục GitHub biến mất khỏi trang | GitHub không trả lời lúc build, thường do rate limit — kiểm tra `GITHUB_TOKEN` có trong step `Build static export` |
 | Route `/notes/...` 404 khi vào trực tiếp | `postbuild` không chạy; kiểm tra log có dòng `flatten-flight: ... mirrored` |
 
 

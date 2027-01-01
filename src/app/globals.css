@@ -1,22 +1,23 @@
 @import 'tailwindcss';
 
 /* ---------------------------------------------------------------------------
-   Design tokens — brutalist monochrome.
-   Pure black ground, bone-white ink, zero border radius anywhere, hard 1px
-   rules instead of shadows. Only two hues exist; everything else is opacity.
+   Design tokens.
+
+   Near-black ground, bone ink, and one accent: the ember in the lava seam of the
+   hero rock. The accent marks what is live, active or focused and nothing else.
+   Every other colour on the site comes from the artwork, never from the interface.
 --------------------------------------------------------------------------- */
 @theme {
   --color-ground: #060607;
-  --color-ground-2: #0d0d0f;
+  --color-ground-2: #0f0f11;
   --color-ink: #f2f0eb;
-  --color-ink-dim: #8d8d88;
-  --color-rule: #262628;
+  --color-ink-dim: #a09f99;
+  --color-rule: #2b2b2e;
+  --color-ember: #ff6a2b;
 
-  --font-display: var(--font-archivo), 'Arial Black', sans-serif;
-  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-archivo), var(--font-archivo-vi), 'Arial Black', sans-serif;
+  --font-sans: var(--font-inter), var(--font-inter-vi), system-ui, sans-serif;
   --font-mono: var(--font-mono-jb), ui-monospace, monospace;
-
-  --radius-none: 0px;
 
   --ease-brut: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -25,39 +26,52 @@
    Base
 --------------------------------------------------------------------------- */
 :root {
+  --gutter: 1.25rem; /* px-5, and px-8 from `sm` */
   color-scheme: dark;
 }
 
+@media (min-width: 640px) {
+  :root {
+    --gutter: 2rem;
+  }
+}
+
 * {
-  border-radius: 0 !important; /* brutalism: nothing is round, no exceptions */
+  border-radius: 0 !important; /* nothing is round, no exceptions */
 }
 
 html {
   background: var(--color-ground);
-  /* Lenis drives scrolling; native smooth would fight it. */
-  scroll-behavior: auto;
+  scroll-behavior: auto; /* Lenis drives scrolling; native smooth would fight it. */
 }
 
-/* Anchored sections must clear the fixed nav. Lenis applies the same clearance
-   itself (NAV_CLEARANCE in SmoothScroll), but under reduced motion Lenis is not
-   mounted at all and the browser performs the jump — without this the section's
-   index row lands behind the bar. */
-section[id] {
-  scroll-margin-top: 88px;
+/* Anchored sections must clear the fixed bar. Lenis reads this as well. */
+main [id] {
+  scroll-margin-top: 72px;
 }
 
 body {
   background: var(--color-ground);
   color: var(--color-ink);
   font-family: var(--font-sans);
-  letter-spacing: -0.02em;
-  overflow-x: hidden;
+  letter-spacing: -0.01em;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-  background: var(--color-ink);
-  color: var(--color-ground);
+  background: var(--color-ember);
+  color: #060607;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ember);
+  outline-offset: 4px;
+}
+
+/* Anchor targets take focus so Tab continues from there; they are not controls. */
+[tabindex='-1']:focus-visible {
+  outline: none;
 }
 
 /* Native cursor is replaced by CustomCursor on pointer-fine devices. */
@@ -66,33 +80,20 @@ body[data-custom-cursor='on'] * {
   cursor: none !important;
 }
 
-/* Lenis */
 html.lenis,
 html.lenis body {
   height: auto;
-}
-.lenis.lenis-smooth {
-  scroll-behavior: auto !important;
 }
 .lenis.lenis-stopped {
   overflow: hidden;
 }
 
 /* ---------------------------------------------------------------------------
-   Inverted slab — paper ground, ink type.
+   Paper slab — the same tokens, swapped for a subtree.
 
-   The palette has exactly two hues, so the only rhythm available across a long
-   page is which of the two is the background. Every section but `WORK` was the
-   dark ground, which is what made the page read as one continuous panel no
-   matter how the content changed.
-
-   Rather than restate every colour inside an inverted section, this swaps the
-   tokens themselves for the subtree. Tailwind v4 emits `@theme` values as custom
-   properties and compiles utilities to `var(--color-*)`, so `text-ink`,
-   `bg-ground/88`, `border-rule` and every alpha variant of them flip with no
-   per-element edits. `--color-ground-2` and `--color-ink-dim` are picked by eye
-   for the light field: the dim tone has to sit further from its ground here or
-   small mono type disappears into the paper.
+   Tailwind compiles utilities to `var(--color-*)`, so every `text-ink`,
+   `border-rule` and alpha variant inside flips with no per-element edits. The
+   ember is darkened here: the bright one fails contrast on paper.
 --------------------------------------------------------------------------- */
 .slab-invert {
   --color-ground: #f2f0eb;
@@ -100,182 +101,382 @@ html.lenis body {
   --color-ink: #060607;
   --color-ink-dim: #55554f;
   --color-rule: #c9c7c0;
+  --color-ember: #b23a08;
 
   color-scheme: light;
 }
 
-/* Separate rule, in `components`, so a `bg-*` or `text-*` utility on the same
-   element still wins — the token block above must stay unlayered because it is
-   what descendants inherit. */
+/* Typography and surfaces live in `components` so any utility on the same element
+   still wins; an unlayered rule would beat every Tailwind class. */
 @layer components {
   .slab-invert {
     background-color: var(--color-ground);
     color: var(--color-ink);
   }
-}
 
-/* ---------------------------------------------------------------------------
-   Section seams — the transition between two slabs.
-
-   A scroll-driven CSS animation, not JavaScript: `animation-timeline: view()`
-   ties progress to the element's own travel through the viewport, so the rule
-   draws itself as the seam arrives and costs the compositor a single transform
-   on a 1px strip. Behind `@supports` because a browser without scroll-driven
-   animations would otherwise run the keyframes once on load, which is the one
-   behaviour worse than not animating at all — the seam would already be drawn
-   by the time it was scrolled to.
---------------------------------------------------------------------------- */
-@keyframes seamDraw {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-@supports (animation-timeline: view()) {
-  .seam-draw {
-    transform-origin: left center;
-    animation: seamDraw linear both;
-    animation-timeline: view();
-    animation-range: entry 10% cover 30%;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .seam-draw {
-    animation: none !important;
-    transform: none !important;
-  }
-}
-
-/* ---------------------------------------------------------------------------
-   Typography helpers.
-
-   In `@layer components` deliberately, and this is not cosmetic. Tailwind's
-   utilities live in `@layer utilities`; an unlayered rule beats every layered
-   one no matter how low its specificity, so while these sat outside a layer
-   `.label` won against `text-[9px]` and `.font-display` won against
-   `leading-[0.82]`. Eighteen font sizes and twelve line heights across the app
-   were silently doing nothing. Declared here, later layers win as written.
---------------------------------------------------------------------------- */
-@layer components {
   .font-display {
     font-family: var(--font-display);
-    letter-spacing: -0.05em;
-    line-height: 0.86;
+    font-weight: 900;
+    letter-spacing: -0.035em;
+    line-height: 0.94;
     text-transform: uppercase;
   }
 
   .label {
     font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    letter-spacing: 0.22em;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--color-ink-dim);
   }
+
+  .button {
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 1rem 1.5rem;
+    border: 1px solid var(--color-ink);
+    color: var(--color-ink);
+    background-image: linear-gradient(var(--color-ink), var(--color-ink));
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: 100% 0;
+    transition:
+      background-size 380ms var(--ease-brut),
+      translate 400ms var(--ease-brut),
+      color 260ms var(--ease-brut);
+  }
+  .button:hover {
+    transition:
+      background-size 380ms var(--ease-brut),
+      color 260ms var(--ease-brut);
+    background-size: 100% 100%;
+    color: var(--color-ground);
+  }
+
+  .link-line {
+    text-decoration: underline;
+    text-decoration-color: var(--color-rule);
+    text-underline-offset: 5px;
+    transition: text-decoration-color 200ms;
+  }
+  .link-line:hover {
+    text-decoration-color: var(--color-ember);
+  }
 }
 
 /* ---------------------------------------------------------------------------
-   Keyframes
+   Opening curtain.
+
+   Pure CSS on purpose. The old curtain was a script: with JavaScript blocked or
+   slow, the page stayed black for as long as the script took. This one is in the
+   HTML and always finishes on its own. `data-seen` is set before first paint on
+   any later visit in the same tab (see layout.tsx) and removes it entirely.
 --------------------------------------------------------------------------- */
-@keyframes blink {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0;
+@keyframes curtainUp {
+  to {
+    transform: translateY(-101%);
+    visibility: hidden;
   }
 }
-.animate-blink {
-  animation: blink 1s step-end infinite;
+@keyframes curtainMark {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+.curtain {
+  animation: curtainUp 620ms cubic-bezier(0.76, 0, 0.24, 1) 480ms forwards;
+}
+.curtain-mark {
+  animation: curtainMark 420ms var(--ease-brut) both;
+}
+html[data-seen] .curtain {
+  display: none;
 }
 
-@keyframes heroZoom {
-  0% {
-    transform: scale(1.12);
+/* ---------------------------------------------------------------------------
+   Landscape plates, without WebGL. `lib/burn.ts` is the real thing; these two masks
+   keep the idea alive where it cannot run: a hole that follows the cursor, and a soft
+   front that crosses with scroll.
+--------------------------------------------------------------------------- */
+.land-plate[data-plain] > img:last-of-type {
+  --hole: radial-gradient(circle var(--r, 0) at var(--mx, 50%) var(--my, 50%), transparent 35%, #000);
+  --edge: linear-gradient(104deg, transparent calc(var(--front, -35%) - 8%), #000 calc(var(--front, -35%) + 8%));
+  -webkit-mask: var(--hole), var(--edge);
+  -webkit-mask-composite: source-in;
+  mask: var(--hole), var(--edge);
+  mask-composite: intersect;
+}
+
+/* ---------------------------------------------------------------------------
+   Scroll-linked motion. Driven by the compositor where supported; anywhere else the
+   content is simply already in place.
+
+   `view()` follows the nearest scroll container, and `overflow: hidden` makes one. A
+   section that needs clipping around these must use `overflow-clip`.
+--------------------------------------------------------------------------- */
+@keyframes settle {
+  from {
+    transform: perspective(1400px) translateY(16%) rotateX(32deg) scale(0.84);
   }
-  100% {
-    transform: scale(1);
+  to {
+    transform: perspective(1400px);
   }
 }
-.hero-zoom {
-  animation: heroZoom 1.8s var(--ease-brut) forwards;
+@keyframes growWidth {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes slideIn {
+  from {
+    transform: translateX(var(--from, 22vw));
+  }
+}
+@keyframes wedge {
+  to {
+    transform: scaleY(0);
+  }
+}
+@keyframes approach {
+  from {
+    transform: translateY(16%) scale(0.8);
+  }
+}
+@keyframes read {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .settle {
+      transform-origin: 50% 0;
+      animation: settle linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+    .grow-width {
+      transform-origin: left center;
+      animation: growWidth linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 40%;
+    }
+    .slide-in {
+      animation: slideIn linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 50%;
+    }
+    .approach {
+      transform-origin: 50% 100%;
+      animation: approach linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 50%;
+    }
+    /* A sheet of paper arrives tilted and lies flat by the time it is being read. */
+    .wedge::before {
+      content: '';
+      position: absolute;
+      z-index: 1;
+      inset: auto 0 calc(100% - 1px);
+      height: 11vw;
+      background: var(--color-ground);
+      clip-path: polygon(0 100%, 100% 0, 100% 100%);
+      transform-origin: 50% 100%;
+      animation: wedge linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 55%;
+    }
+    .wedge-left::before {
+      clip-path: polygon(0 0, 100% 100%, 0 100%);
+    }
+    .read-line {
+      transform: scaleX(0);
+      transform-origin: 0 50%;
+      animation: read linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+}
+@supports not (animation-timeline: view()) {
+  .read-line {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Hover motion
+--------------------------------------------------------------------------- */
+/* Letters roll over one after another; the copy that arrives is generated content, so
+   nothing is read out twice. */
+.roll {
+  display: inline-flex;
+  overflow: clip;
+  overflow-clip-margin: 0;
+}
+.roll > span {
+  position: relative;
+  display: inline-block;
+  white-space: pre;
+  transition: transform 420ms var(--ease-brut);
+  transition-delay: calc(var(--i) * 16ms);
+}
+.roll > span::after {
+  content: attr(data-c);
+  position: absolute;
+  left: 0;
+  top: 100%;
+  color: var(--color-ember);
+}
+
+/* Rows that fill from the edge the cursor came in by. */
+.wipe {
+  position: relative;
+  isolation: isolate;
+}
+.wipe::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: #060607;
+  transform: scaleY(0);
+  transform-origin: 50% var(--edge, 100%);
+  transition: transform 480ms var(--ease-brut);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :is(a, button):hover .roll > span,
+  :focus-visible .roll > span {
+    transform: translateY(-100%);
+  }
+}
+@media (hover: hover) {
+  .wipe:hover::before {
+    transform: none;
+  }
+}
+.wipe:focus-visible::before {
+  transform: none;
 }
 
 @keyframes fadeUp {
-  0% {
+  from {
     opacity: 0;
-    transform: translateY(20px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
+    transform: translateY(18px);
   }
 }
 .anim-fade-up {
-  opacity: 0;
-  animation: fadeUp 0.9s var(--ease-brut) forwards;
+  animation: fadeUp 0.9s var(--ease-brut) both;
 }
 
-@keyframes marquee {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(-50%);
+@keyframes rockIn {
+  from {
+    opacity: 0;
+    translate: 0 9%;
+    scale: 1.14;
   }
 }
-.animate-marquee {
-  animation: marquee var(--marquee-duration, 28s) linear infinite;
+/* `translate` and `scale`, not `transform`: HeroMotion owns that one. */
+.anim-rock {
+  animation: rockIn 1.7s 0.35s var(--ease-brut) both;
 }
 
-/* Film grain, animated by stepping a tiled noise texture. */
-@keyframes grainShift {
+@keyframes nudge {
   0%,
+  60%,
   100% {
-    transform: translate(0, 0);
-  }
-  10% {
-    transform: translate(-2%, -3%);
+    transform: none;
   }
   30% {
-    transform: translate(3%, -2%);
+    transform: translateY(4px);
   }
+}
+.animate-nudge {
+  animation: nudge 1.8s ease-in-out infinite;
+}
+
+@keyframes blink {
   50% {
-    transform: translate(-1%, 4%);
-  }
-  70% {
-    transform: translate(4%, 1%);
-  }
-  90% {
-    transform: translate(-3%, 2%);
+    opacity: 0.25;
   }
 }
+.animate-blink {
+  animation: blink 1.6s steps(2, jump-none) infinite;
+}
 
-/* ---------------------------------------------------------------------------
-   Accessibility — kill every non-essential motion.
-   Scroll-driven camera, grain, marquee and blink all stop; content stays put
-   and fully visible rather than stuck at opacity 0.
---------------------------------------------------------------------------- */
+/* Film grain: one static tile. The animated version re-blended the whole viewport
+   every frame and, on the paper sections, read as dirt. */
+.grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.055;
+  /* Faded at both ends: grain lifts pure black a little, and a hard edge showed. */
+  -webkit-mask: linear-gradient(transparent, #000 22%, #000 84%, transparent);
+  mask: linear-gradient(transparent, #000 22%, #000 84%, transparent);
+  background-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .hero-zoom,
+  .read-line {
+    display: none;
+  }
   .anim-fade-up,
-  .animate-marquee,
-  .animate-blink {
+  .anim-rock,
+  .animate-nudge,
+  .animate-blink,
+  .curtain-mark {
     animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
   }
 }
 
-/* Hide scrollbar but keep scrollability. */
-::-webkit-scrollbar {
-  width: 0;
-  height: 0;
+/* One composition for the first screen and the last.
+
+   The plate hangs from the top of the name rather than standing on the bottom of the
+   screen, so the ridge crosses the letters at the same place at any window height. It
+   is always at least as wide as the screen. Upright screens have room to spare below
+   the name, and there it stands on the copy instead. */
+.stage {
+  --name-top: clamp(84px, 13svh, 140px);
+  /* The longer line measures 6.72em, so this is the size that fills the column. */
+  --name-size: min((100vw - 2 * var(--gutter)) / 6.75, 25svh);
 }
-html {
-  scrollbar-width: none;
+.stage-name {
+  position: absolute;
+  top: var(--name-top);
+  font-size: var(--name-size);
+  margin-left: -0.05em; /* optical: cancels the side bearing of the M */
+}
+.stage-name > :nth-last-child(1):not(:only-child) {
+  margin-left: 0.045em;
+}
+.land-plate {
+  width: max(100%, 96svh);
+  top: calc(var(--name-top) + var(--name-size) * 0.03);
+  left: 0;
+}
+@media (max-aspect-ratio: 1 / 1) {
+  .land-plate {
+    top: auto;
+    left: auto;
+    right: -6%;
+    bottom: 24svh;
+  }
+}
+
+/* On a low, wide window the copy ends up over rock; this keeps it readable. */
+.copy-scrim::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -5rem -10rem -8rem -8rem;
+  background: radial-gradient(closest-side, rgb(6 6 7 / 0.96) 45%, transparent);
 }

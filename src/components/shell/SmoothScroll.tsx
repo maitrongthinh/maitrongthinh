@@ -7,16 +7,6 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 
 /**
- * Height the fixed nav bar occupies, in pixels.
- *
- * An anchor scroll that lands a section's top edge at the top of the viewport
- * parks it *behind* the bar: `#stack` arrived with its own `03 — CAPABILITY` index
- * row hidden under the chrome. The bar is `py-5` around a 40px chip, so 80px plus
- * a little air is what has to be left above the target.
- */
-const NAV_CLEARANCE = 88;
-
-/**
  * Wires Lenis inertial scrolling into GSAP's ticker and ScrollTrigger.
  *
  * Both libraries want to own the scroll loop. Letting each run its own RAF
@@ -56,16 +46,20 @@ export default function SmoothScroll({ children }: { children: React.ReactNode }
     // GSAP's default lag smoothing skips frames on a stall, which desyncs Lenis.
     gsap.ticker.lagSmoothing(0);
 
-    // Anchor links must be handed to Lenis or they jump instantly.
+    // Anchor links go through Lenis or they jump. The clearance under the fixed bar
+    // comes from `scroll-margin-top` in globals.css, which Lenis reads itself.
     const onAnchorClick = (e: MouseEvent) => {
-      const anchor = (e.target as HTMLElement | null)?.closest<HTMLAnchorElement>('a[href^="#"]');
-      if (!anchor) return;
-      const id = anchor.getAttribute('href');
-      if (!id || id === '#') return;
-      const target = document.querySelector(id);
+      const id = (e.target as HTMLElement | null)
+        ?.closest<HTMLAnchorElement>('a[href^="#"]')
+        ?.getAttribute('href');
+      const target = id && id.length > 1 ? document.querySelector<HTMLElement>(id) : null;
       if (!target) return;
       e.preventDefault();
-      lenis.scrollTo(target as HTMLElement, { offset: -NAV_CLEARANCE, duration: 1.4 });
+      history.pushState(null, '', id);
+      lenis.scrollTo(target, { duration: 1.4 });
+      // What the browser would have done: the next Tab continues from the target.
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
     };
 
     document.addEventListener('click', onAnchorClick);

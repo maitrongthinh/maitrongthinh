@@ -15,7 +15,7 @@
 
 <br />
 
-<a href="https://maitrongthinh.github.io/maitrongthinh/">
+<a href="https://thinh.2bd.net/">
   <img src="https://img.shields.io/badge/PORTFOLIO-060607?style=for-the-badge&labelColor=060607&color=f2f0eb" alt="Portfolio" />
 </a>
 <a href="https://discord.gg/X3TT4k9jnT">
@@ -128,13 +128,13 @@ motto:     "ship it, then measure it"
 
 <div align="center">
 
-### ▸ [maitrongthinh.github.io/maitrongthinh](https://maitrongthinh.github.io/maitrongthinh/) ◂
+### ▸ [thinh.2bd.net](https://thinh.2bd.net/) ◂
 
 </div>
 
-Next.js static export, brutalist đen trắng, spotlight reveal chạy theo con trỏ, video
-scrub theo chuột, scene React Three Fiber phản ứng với nhạc. Không server, không
-database — GitHub Actions build rồi Pages serve.
+Next.js static export. Trang mở bằng một khối đá phủ kín rêu và hoa: rê chuột tới đâu rêu
+cháy tới đó rồi mọc lại, cuộn xuống thì lửa quét hết cả khối, tới cuối trang nó xanh trở
+lại. Không server, không database — GitHub Actions build rồi Pages serve.
 
 | | |
 | --- | --- |

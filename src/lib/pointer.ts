@@ -5,15 +5,15 @@ import { damp, onTick, PRIORITY } from './ticker';
 /**
  * One shared pointer state for the whole page.
  *
- * Every cursor-driven effect on this site (spotlight reveal, custom cursor,
- * 3D parallax, mouse scrubbing) needs the same smoothed pointer position. If
+ * Every cursor-driven effect on this site (the burning moss, custom cursor, the
+ * turning head, hero parallax) needs the same smoothed pointer position. If
  * each ran its own `mousemove` + `requestAnimationFrame` + `setState`, we would
  * pay N listeners and N React re-renders per frame at 60Hz.
  *
  * Instead this module keeps a single mutable record, updated from the shared
  * ticker at `PRIORITY.store` so it is always fresh before anything reads it.
  * Consumers read `pointer.*` from inside their own tick and write straight to the
- * DOM or to a Three.js object — React never re-renders for pointer movement.
+ * DOM — React never re-renders for pointer movement.
  */
 
 export type PointerState = {
@@ -23,37 +23,12 @@ export type PointerState = {
   /** Eased coordinates. This is what visuals should follow. */
   x: number;
   y: number;
-  /** Eased position normalised to -1..1 across the viewport, for 3D parallax. */
+  /** Eased position normalised to -1..1 across the viewport, for parallax. */
   nx: number;
   ny: number;
-  /** Signed horizontal movement over the last frame, in CSS pixels. */
-  dx: number;
-  /**
-   * Scrub head wrapped to 0..1, advanced by horizontal mouse travel.
-   *
-   * For anything cyclic where a jump from 1 back to 0 is invisible — a phase, a
-   * pattern offset. Anything that *eases towards* a value must use `scrubTotal`
-   * instead: easing towards a wrapped value chases the wrap the long way round.
-   */
-  scrub: number;
-  /**
-   * Same accumulator, never wrapped: total signed sweeps of the viewport, so it
-   * grows past 1 and goes negative. Continuous by construction, which is what
-   * rotation and any damped follow needs.
-   *
-   * Moving the cursor right winds forward, left rewinds. `SCRUB_SWEEP` sets how
-   * much one full sweep of the viewport is worth.
-   */
-  scrubTotal: number;
-  /** Smoothed horizontal cursor speed in viewport-widths per second, signed. */
-  velX: number;
-  /** Smoothed cursor speed in viewport-widths per second, unsigned. */
-  speed: number;
   /** False until the pointer has moved at least once. */
   active: boolean;
 };
-
-const SCRUB_SWEEP = 0.8;
 
 export const pointer: PointerState = {
   rawX: -9999,
@@ -62,11 +37,6 @@ export const pointer: PointerState = {
   y: -9999,
   nx: 0,
   ny: 0,
-  dx: 0,
-  scrub: 0,
-  scrubTotal: 0,
-  velX: 0,
-  speed: 0,
   active: false,
 };
 
@@ -89,14 +59,12 @@ const resolveEase = () => {
 
 let releaseTick: (() => void) | null = null;
 let refCount = 0;
-let lastRawX = -9999;
 
 function onPointerMove(e: PointerEvent) {
   if (!pointer.active) {
-    // Snap on the first sample so the spotlight does not fly in from -9999.
+    // Snap on the first sample so followers do not fly in from -9999.
     pointer.x = e.clientX;
     pointer.y = e.clientY;
-    lastRawX = e.clientX;
     pointer.active = true;
   }
   pointer.rawX = e.clientX;
@@ -104,6 +72,12 @@ function onPointerMove(e: PointerEvent) {
 }
 
 function tick(dt: number) {
+  // Nothing to report until the pointer has been seen once. The coordinates rest at
+  // -9999 until then, and normalising that gave every parallax consumer a target
+  // about fifteen screens away: parallax layers left the frame on load and stayed out
+  // until the first mouse move — for good on a phone.
+  if (!pointer.active) return;
+
   const k = damp(ease, dt);
 
   pointer.x += (pointer.rawX - pointer.x) * k;
@@ -114,22 +88,6 @@ function tick(dt: number) {
 
   pointer.nx = (pointer.x / w) * 2 - 1;
   pointer.ny = (pointer.y / h) * 2 - 1;
-
-  pointer.dx = pointer.rawX - lastRawX;
-  lastRawX = pointer.rawX;
-
-  if (pointer.active && pointer.dx !== 0) {
-    const sweeps = (pointer.dx / w) * SCRUB_SWEEP;
-    pointer.scrubTotal += sweeps;
-    pointer.scrub = ((pointer.scrubTotal % 1) + 1) % 1;
-  }
-
-  // Instantaneous speed is far too noisy to drive anything visible — a single
-  // 40px jump between two frames reads as 2.4 widths/second. Smoothed hard.
-  const instant = pointer.active ? pointer.dx / w / Math.max(dt, 1 / 240) : 0;
-  const kv = damp(0.14, dt);
-  pointer.velX += (instant - pointer.velX) * kv;
-  pointer.speed = Math.abs(pointer.velX);
 }
 
 /**

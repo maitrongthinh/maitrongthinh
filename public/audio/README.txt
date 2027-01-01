@@ -1,8 +1,4 @@
-Drop your mp3 files here.
+Empty on purpose: the site plays a generated piece (src/lib/ambient.ts).
 
-Expected filenames (edit src/content/content.ts to change them):
-  track-01.mp3
-  track-02.mp3
-  track-03.mp3
-
-Any browser-playable format works. The player and the 3D scene react to whatever plays.
+To use a track, put an mp3 here and set `soundtrack.src` in src/content/content.ts to
+'/audio/your-file.mp3'. Only publish music you have the rights to.

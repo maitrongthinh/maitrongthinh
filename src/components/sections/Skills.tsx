@@ -1,93 +1,31 @@
-'use client';
-
-import { useEffect, useRef } from 'react';
-import { gsap } from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { skills } from '@/content/content';
-import SectionHeading from '@/components/ui/SectionHeading';
-import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import RevealText from '@/components/ui/RevealText';
 
 /**
- * Stack, as columns of measured bars.
+ * The stack as one block of type.
  *
- * Each bar's width lives in a `--level` custom property set inline from the data,
- * so the animation only has to drive `scaleX` on the fill — the layout is already
- * correct before any JS runs, which matters because reduced-motion users never get
- * the tween.
+ * It replaced eight progress bars with self-scored percentages. Where a tool is in
+ * use on this page, the small print under it says where; pointing at one dims the
+ * others.
  */
 export default function Skills() {
-  const rootRef = useRef<HTMLElement>(null);
-  const reduced = usePrefersReducedMotion();
-
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root || reduced) return;
-
-    gsap.registerPlugin(ScrollTrigger);
-
-    const ctx = gsap.context(() => {
-      gsap.from('[data-meter-fill]', {
-        scaleX: 0,
-        duration: 1.15,
-        ease: 'expo.out',
-        stagger: { each: 0.045, from: 'start' },
-        scrollTrigger: { trigger: root, start: 'top 74%', once: true },
-      });
-
-      gsap.from('[data-skill-row]', {
-        opacity: 0,
-        y: 14,
-        duration: 0.6,
-        ease: 'power2.out',
-        stagger: 0.03,
-        scrollTrigger: { trigger: root, start: 'top 74%', once: true },
-      });
-    }, root);
-
-    return () => ctx.revert();
-  }, [reduced]);
-
   return (
-    <section
-      ref={rootRef}
-      id="stack"
-      className="relative z-10 border-t border-rule bg-ground/88"
-    >
-      <div className="px-5 py-20 sm:px-8 sm:py-28">
-        <SectionHeading
-          index="03"
-          label="Capability"
-          title="STACK"
-          aside={`${skills.reduce((n, g) => n + g.items.length, 0)} TOOLS`}
-        />
-
-        <div className="mt-14 grid gap-x-12 gap-y-14 md:grid-cols-2 xl:grid-cols-3">
-          {skills.map((group) => (
-            <div key={group.label}>
-              <h3 className="label mb-6 border-b border-rule pb-3">{group.label}</h3>
-
-              <ul className="space-y-5">
-                {group.items.map((item) => (
-                  <li key={item.name} data-skill-row>
-                    <div className="mb-2 flex items-baseline justify-between gap-4">
-                      <span className="text-sm text-ink">{item.name}</span>
-                      <span className="label text-[10px] text-ink-dim">{item.level}</span>
-                    </div>
-
-                    {/* Track + fill. `origin-left` so scaleX grows from the rule. */}
-                    <div className="h-[3px] w-full bg-rule">
-                      <div
-                        data-meter-fill
-                        className="h-full origin-left bg-ink"
-                        style={{ width: `${item.level}%` }}
-                      />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
+    <section id="stack" className="relative z-10 bg-ground">
+      <div className="px-5 py-24 sm:px-8 sm:py-36">
+        <h2 className="label mb-10 text-ink sm:mb-14">What I work with</h2>
+        <ul className="group/stack flex flex-wrap items-start gap-x-[3.4vw] gap-y-6 sm:gap-y-9">
+          {skills.map((s) => (
+            <li
+              key={s.name}
+              className="transition-[opacity,color] duration-300 hover:text-ember hover:!opacity-100 group-has-[li:hover]/stack:opacity-25"
+            >
+              <span className="font-display block text-[clamp(2.35rem,9vw,10rem)] normal-case leading-[0.95]">
+                <RevealText text={s.name} className="block" />
+              </span>
+              <span className="label mt-2 block min-h-[1.5em]">{s.seen}</span>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
     </section>
   );

@@ -1,188 +1,104 @@
-import { Star, GitFork, Users, BookMarked } from 'lucide-react';
-import type { GithubData } from '@/lib/github';
-import { site } from '@/content/content';
-import SectionHeading from '@/components/ui/SectionHeading';
+import type { ContributionDay, GithubData } from '@/lib/github';
+import { formatDate, site } from '@/content/content';
+import Digits from '@/components/ui/Digits';
+import Ignite from '@/components/ui/Ignite';
+
+/** Ember steps, from a quiet day to the busiest. */
+const LEVELS = ['bg-ground-2', 'bg-[#55200c]', 'bg-[#93350f]', 'bg-[#d24f17]', 'bg-ember'];
 
 /**
- * Live GitHub panel. Purely presentational — the fetching happens at build time
- * in `lib/github.ts` and the result is passed down, which keeps this a server
- * component with zero client JS.
+ * A year on GitHub, as heat.
  *
- * The contribution grid is 53 columns of 7 cells. The API returns a flat list of
- * days oldest-first, so the first column is padded with blanks up to the weekday
- * the year started on; without that the whole grid is rotated and the weekday rows
- * stop meaning anything.
+ * Server component with the data baked in at build time; the page leaves the whole
+ * section out when GitHub did not answer, and this leaves the grid out when only the
+ * contribution count is missing. Followers and stars are not shown: they measure an
+ * audience, and this is about the work.
  */
 export default function GithubStats({ data }: { data: GithubData }) {
-  const { contributions } = data;
-
-  const leadingBlanks = contributions.length ? new Date(contributions[0].date).getDay() : 0;
-  const cells: (GithubData['contributions'][number] | null)[] = [
-    ...Array.from({ length: leadingBlanks }, () => null),
-    ...contributions,
-  ];
-
-  const weeks: (typeof cells)[] = [];
-  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
-
-  // Four steps of ink over the ground, brightest for the busiest days.
-  const levelOpacity = [0.08, 0.3, 0.52, 0.76, 1];
-
-  const stats: { icon: React.ReactNode; value: string; label: string }[] = [
-    { icon: <BookMarked size={14} />, value: String(data.publicRepos), label: 'PUBLIC REPOS' },
-    { icon: <Star size={14} />, value: String(data.totalStars), label: 'STARS EARNED' },
-    { icon: <Users size={14} />, value: String(data.followers), label: 'FOLLOWERS' },
-    {
-      icon: <GitFork size={14} />,
-      value: String(data.contributionTotal),
-      label: 'CONTRIBUTIONS / YR',
-    },
-  ];
+  const { contributions, contributionTotal } = data;
+  const total = data.languages.reduce((n, l) => n + l.count, 0);
 
   return (
-    <section id="github" className="relative z-10 border-t border-rule bg-ground/88">
-      <div className="px-5 py-20 sm:px-8 sm:py-28">
-        <SectionHeading
-          index="05"
-          label="Activity"
-          title="LIVE"
-          aside={data.ok ? `@${data.login} · REBUILT DAILY` : 'PLACEHOLDER DATA'}
-        />
+    <section id="github" className="relative z-10 bg-ground">
+      <div className="px-5 py-24 sm:px-8 sm:py-36">
+        <h2 className="max-w-[20ch] text-[clamp(2rem,4.8vw,5rem)] font-semibold leading-[1.03] tracking-[-0.045em]">
+          {contributionTotal !== null && (
+            <>
+              <Digits value={contributionTotal} className="text-ember" /> contributions in the last year,
+              across{' '}
+            </>
+          )}
+          {data.publicRepos} public repositories.
+        </h2>
 
-        {/* Counters */}
-        <dl className="mt-14 grid grid-cols-2 border-t border-l border-rule lg:grid-cols-4">
-          {stats.map((s) => (
-            <div key={s.label} className="border-b border-r border-rule p-5 sm:p-7">
-              <dt className="label flex items-center gap-2 text-ink-dim">
-                {s.icon}
-                {s.label}
-              </dt>
-              <dd className="font-display mt-4 text-[12vw] leading-none sm:text-[4.5vw]">
-                {s.value}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        {contributions && <Year days={contributions} />}
 
-        {/* Contribution grid */}
-        <div className="mt-14">
-          <div className="mb-5 flex items-baseline justify-between gap-6">
-            <p className="label">CONTRIBUTION GRID / LAST 365 DAYS</p>
-            <div className="hidden items-center gap-2 sm:flex">
-              <span className="label text-[9px] text-ink-dim">LESS</span>
-              {levelOpacity.map((o, i) => (
-                <span
-                  key={i}
-                  className="h-[10px] w-[10px] bg-ink"
-                  style={{ opacity: o }}
-                  aria-hidden
-                />
-              ))}
-              <span className="label text-[9px] text-ink-dim">MORE</span>
-            </div>
-          </div>
-
-          {/* Horizontally scrollable on narrow screens rather than squashed. */}
-          <div className="overflow-x-auto border border-rule p-4">
-            <div className="flex min-w-[720px] gap-[3px]">
-              {weeks.map((week, wi) => (
-                <div key={wi} className="flex flex-col gap-[3px]">
-                  {Array.from({ length: 7 }, (_, di) => {
-                    const day = week[di];
-                    if (!day) return <span key={di} className="h-[11px] w-[11px]" aria-hidden />;
-                    return (
-                      <span
-                        key={di}
-                        title={`${day.date} · ${day.count} contribution${day.count === 1 ? '' : 's'}`}
-                        className="h-[11px] w-[11px] bg-ink"
-                        style={{ opacity: levelOpacity[Math.min(day.level, 4)] }}
-                      />
-                    );
-                  })}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-14 grid gap-12 lg:grid-cols-[1.4fr_1fr]">
-          {/* Top repositories */}
-          <div>
-            <p className="label mb-5">TOP REPOSITORIES</p>
-            <ul className="border-t border-rule">
-              {data.repos.length === 0 && (
-                <li className="py-5 text-sm text-ink-dim">
-                  No repositories fetched. Set <code>site.githubUser</code> in{' '}
-                  <code>src/content/content.ts</code>.
-                </li>
-              )}
-              {data.repos.slice(0, 6).map((r) => (
-                <li key={r.name} className="border-b border-rule">
-                  <a
-                    href={r.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    data-cursor="OPEN"
-                    className="group flex items-baseline justify-between gap-6 py-4 transition-colors hover:text-ink-dim"
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate text-base text-ink group-hover:text-ink-dim sm:text-lg">
-                        {r.name}
-                      </span>
-                      {r.description && (
-                        <span className="mt-1 block max-w-[52ch] truncate text-xs text-ink-dim">
-                          {r.description}
-                        </span>
-                      )}
-                    </span>
-                    <span className="label flex shrink-0 items-center gap-3 text-ink-dim">
-                      {r.language && <span>{r.language}</span>}
-                      <span className="flex items-center gap-1">
-                        <Star size={11} />
-                        {r.stars}
-                      </span>
-                    </span>
-                  </a>
+        {total > 0 && (
+          <div className="mt-16">
+            <h3 className="label mb-4">Languages, by number of repositories</h3>
+            <ul className="flex flex-wrap gap-x-8 gap-y-3 lg:flex-nowrap lg:gap-1">
+              {data.languages.map((l) => (
+                <li key={l.name} className="lg:min-w-[6rem]" style={{ flexGrow: l.count, flexBasis: 0 }}>
+                  <span aria-hidden className="grow-width hidden h-3 bg-ink lg:block" />
+                  <span className="mt-3 flex items-baseline gap-2 whitespace-nowrap text-base">
+                    {l.name}
+                    <span className="label">{l.count}</span>
+                  </span>
                 </li>
               ))}
             </ul>
           </div>
+        )}
 
-          {/* Language distribution */}
-          <div>
-            <p className="label mb-5">LANGUAGES BY REPO COUNT</p>
-            <ul className="border-t border-rule">
-              {data.languages.length === 0 && (
-                <li className="py-5 text-sm text-ink-dim">No language data.</li>
-              )}
-              {data.languages.map((l) => {
-                const max = data.languages[0].count || 1;
-                return (
-                  <li key={l.name} className="border-b border-rule py-4">
-                    <div className="mb-2 flex items-baseline justify-between gap-4">
-                      <span className="text-sm text-ink">{l.name}</span>
-                      <span className="label text-[10px] text-ink-dim">{l.count}</span>
-                    </div>
-                    <div className="h-[3px] w-full bg-rule">
-                      <div className="h-full bg-ink" style={{ width: `${(l.count / max) * 100}%` }} />
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-
-            <a
-              href={`https://github.com/${site.githubUser}`}
-              target="_blank"
-              rel="noreferrer"
-              data-cursor="OPEN"
-              className="label mt-6 inline-block border border-ink px-6 py-3 transition-colors hover:bg-ink hover:text-ground"
-            >
-              FULL PROFILE
-            </a>
-          </div>
-        </div>
+        <a
+          href={`https://github.com/${site.githubUser}`}
+          target="_blank"
+          rel="noreferrer"
+          data-cursor="link"
+          className="button mt-14 inline-block"
+        >
+          Full profile
+        </a>
       </div>
     </section>
+  );
+}
+
+/**
+ * The contribution grid, a column per week, filling the width it is given.
+ *
+ * The API returns a flat list of days, so the first column is padded up to the weekday
+ * the year started on; without that the weekday rows stop meaning anything. Narrow
+ * screens show the most recent half rather than shrinking the cells to dots.
+ */
+function Year({ days }: { days: ContributionDay[] }) {
+  const pad = days.length ? new Date(days[0].date).getUTCDay() : 0;
+  const cells: (ContributionDay | null)[] = [...Array<null>(pad).fill(null), ...days];
+  const weeks = Array.from({ length: Math.ceil(cells.length / 7) }, (_, i) =>
+    cells.slice(i * 7, i * 7 + 7),
+  );
+
+  return (
+    <Ignite className="mt-14 flex gap-[2px] sm:mt-20 sm:gap-1">
+      {weeks.map((week, wi) => (
+        <div
+          key={wi}
+          className={`min-w-0 flex-1 flex-col gap-[2px] sm:flex sm:gap-1 ${
+            wi < weeks.length - 26 ? 'hidden' : 'flex'
+          }`}
+        >
+          {Array.from({ length: 7 }, (_, di) => {
+            const day = week[di];
+            return (
+              <span
+                key={di}
+                title={day ? `${formatDate(day.date)}: ${day.count}` : undefined}
+                className={`aspect-square w-full ${day ? LEVELS[Math.min(day.level, 4)] : ''}`}
+              />
+            );
+          })}
+        </div>
+      ))}
+    </Ignite>
   );
 }

@@ -1,285 +1,217 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { Check, ArrowUpRight } from 'lucide-react';
-import { contact, hasEmail, site } from '@/content/content';
-import { useTypewriter } from '@/hooks/useTypewriter';
+import { useState } from 'react';
+import { ArrowUpRight, Check } from 'lucide-react';
+import { contact, hasEmail } from '@/content/content';
 import SectionHeading from '@/components/ui/SectionHeading';
-import MagneticButton from '@/components/ui/MagneticButton';
 
-const SERVICES = [
-  'DISCORD BOT',
-  'AI AGENT',
-  'WEB APP',
-  'AUTOMATION',
-  'API / BACKEND',
-  'OTHER',
-] as const;
+const SERVICES = ['Discord bot', 'AI agent', 'Web app', 'Automation', 'API / backend', 'Other'];
+
+const field =
+  'w-full border-b border-rule bg-transparent py-3 text-lg text-ink outline-none transition-colors placeholder:text-ink-dim/70 hover:border-ink-dim focus:border-ember';
 
 /**
- * Contact: multi-select service pills feeding a live status banner, then a form.
+ * Contact.
  *
- * There is no backend — the site is a static export. Two routes out, picked from
- * the content file:
- *
- * - an email address is set → the form composes a `mailto:` with the selected
- *   services and the message pre-filled and hands off to the mail client;
- * - no address → the brief is copied to the clipboard and the Discord invite
- *   opens, so the visitor only has to paste.
- *
- * Either way nothing is stored and nothing is hosted. To switch to a real
- * endpoint later, point the form's `action` at it and drop `onSubmit`.
+ * There is no backend, so the form writes the message, copies it, and then offers the
+ * ways to send it as plain links. It does not open a mail app by itself: on a machine
+ * with webmail only, a `mailto:` does nothing at all and the visitor would be left
+ * looking at a button that seems broken.
  */
 export default function Contact() {
-  const [selected, setSelected] = useState<string[]>([]);
-  const [name, setName] = useState('');
-  const [from, setFrom] = useState('');
-  const [message, setMessage] = useState('');
+  const [picked, setPicked] = useState<string[]>([]);
+  const [brief, setBrief] = useState<{ subject: string; body: string } | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const { displayed, done } = useTypewriter("LET'S BUILD\nSOMETHING SOLID.", 38, 600);
+  const toggle = (s: string) =>
+    setPicked((cur) => (cur.includes(s) ? cur.filter((x) => x !== s) : [...cur, s]));
 
-  const toggle = (service: string) =>
-    setSelected((cur) =>
-      cur.includes(service) ? cur.filter((s) => s !== service) : [...cur, service],
-    );
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    const subject = picked.length ? `New enquiry: ${picked.join(', ')}` : 'New enquiry';
+    const body = `Name: ${data.get('name')}\nReply to: ${data.get('from')}\n\n${data.get('message')}`;
 
-  const ready = selected.length > 0;
-
-  const subject = selected.length
-    ? `New enquiry — ${selected.join(', ')}`
-    : 'New enquiry from your portfolio';
-
-  const brief = useMemo(
-    () =>
-      [
-        name && `Name: ${name}`,
-        from && `Reply to: ${from}`,
-        selected.length && `Interested in: ${selected.join(', ')}`,
-        '',
-        message,
-      ]
-        .filter(Boolean)
-        .join('\n'),
-    [selected, name, from, message],
-  );
-
-  const mailto = `mailto:${contact.email}?subject=${encodeURIComponent(
-    subject,
-  )}&body=${encodeURIComponent(brief)}`;
-
-  const send = async () => {
-    if (hasEmail) {
-      window.location.href = mailto;
-      return;
-    }
-
+    setBrief({ subject, body });
     try {
-      await navigator.clipboard.writeText(`${subject}\n\n${brief}`);
+      await navigator.clipboard.writeText(`${subject}\n${body}`);
       setCopied(true);
     } catch {
-      /* Clipboard refused (no permission, or no secure context) — open anyway. */
+      setCopied(false);
     }
-
-    window.open(contact.discordInvite, '_blank', 'noopener,noreferrer');
   };
 
+  const query = brief
+    ? { su: encodeURIComponent(brief.subject), body: encodeURIComponent(brief.body) }
+    : null;
+  const routes = query
+    ? [
+        ...(hasEmail
+          ? [
+              {
+                label: 'Gmail',
+                href: `https://mail.google.com/mail/?view=cm&to=${contact.email}&su=${query.su}&body=${query.body}`,
+              },
+              {
+                label: 'Mail app',
+                href: `mailto:${contact.email}?subject=${query.su}&body=${query.body}`,
+              },
+            ]
+          : []),
+        { label: 'Discord', href: contact.discordInvite },
+      ]
+    : [];
+
   return (
-    <section id="contact" className="relative z-10 border-t border-rule bg-ground/92">
-      <div className="px-5 py-20 sm:px-8 sm:py-28">
-        <SectionHeading
-          index="07"
-          label="Contact"
-          title="TALK"
-          aside={site.available ? 'AVAILABLE NOW' : 'BOOKED — STILL WRITE'}
-        />
+    <section id="contact" className="relative z-10 bg-ground">
+      <div className="px-5 pb-16 pt-24 sm:px-8 sm:pb-24 sm:pt-36">
+        <SectionHeading title="Say what you need" />
 
-        <div className="mt-14 grid gap-16 lg:grid-cols-[1fr_1fr] lg:gap-20">
-          {/* Left: typed headline, pills, status banner */}
+        <div className="mt-14 grid gap-14 sm:mt-20 lg:grid-cols-[1fr_1.35fr] lg:gap-24">
           <div>
-            <h3 className="font-display whitespace-pre-wrap text-[10vw] leading-[0.88] sm:text-[4.6vw]">
-              {displayed}
-              {!done && (
-                <span className="animate-blink ml-[3px] inline-block h-[0.85em] w-[4px] translate-y-[-2px] bg-ink align-middle" />
-              )}
-            </h3>
-
-            <p className="mt-6 max-w-[46ch] text-sm leading-relaxed text-ink-dim sm:text-base">
-              Tell me what you are building. Pick the parts you need help with — it saves a round
-              trip, and I will reply with a straight answer on scope and timing.
+            <p className="max-w-[40ch] text-base leading-relaxed text-ink-dim sm:text-lg">
+              Tell me what you are building and which parts you want help with. You get a straight
+              answer on scope and timing.
             </p>
+            <p className="mt-8 text-base leading-relaxed sm:text-lg">
+              {hasEmail && (
+                <>
+                  Or write straight to{' '}
+                  <a href={`mailto:${contact.email}`} data-cursor="link" className="link-line">
+                    {contact.email}
+                  </a>
+                  .{' '}
+                </>
+              )}
+              On Discord I am{' '}
+              <a
+                href={contact.discordInvite}
+                target="_blank"
+                rel="noreferrer"
+                data-cursor="link"
+                className="link-line"
+              >
+                @{contact.discordId}
+              </a>
+              .
+            </p>
+          </div>
 
-            {/* Service pills — multi-select, no radio semantics. */}
-            <div className="mt-10">
-              <p className="label mb-4">WHAT DO YOU NEED?</p>
+          <form onSubmit={submit} onChange={() => setBrief(null)}>
+            <fieldset>
+              <legend className="label mb-4 text-ink">What is it about?</legend>
               <div className="flex flex-wrap gap-2">
-                {SERVICES.map((service) => {
-                  const active = selected.includes(service);
+                {SERVICES.map((s) => {
+                  const on = picked.includes(s);
                   return (
                     <button
-                      key={service}
+                      key={s}
                       type="button"
-                      onClick={() => toggle(service)}
-                      aria-pressed={active}
-                      data-cursor={active ? 'DROP' : 'PICK'}
-                      className={`label flex items-center border px-4 py-3 transition-colors duration-200 ${
-                        active
+                      aria-pressed={on}
+                      onClick={() => {
+                        toggle(s);
+                        setBrief(null);
+                      }}
+                      data-cursor="link"
+                      className={`label flex min-h-11 items-center gap-2 border px-4 transition-colors ${
+                        on
                           ? 'border-ink bg-ink text-ground'
-                          : 'border-rule text-ink-dim hover:border-ink hover:text-ink'
+                          : 'border-rule text-ink hover:border-ink'
                       }`}
                     >
-                      {/* Kept mounted and collapsed to zero width — a CSS width/opacity
-                          transition gives both the enter and the exit for free, where a
-                          JS presence animation would cost a library on the critical path.
-                          The margin animates with it so inactive pills keep their tight
-                          padding instead of reserving a gap for an absent tick. */}
-                      <span
-                        aria-hidden
-                        className={`inline-flex shrink-0 items-center overflow-hidden transition-all duration-200 ${
-                          active ? 'mr-2 w-3 opacity-100' : 'mr-0 w-0 opacity-0'
-                        }`}
-                      >
-                        <Check size={12} strokeWidth={3} className="shrink-0" />
-                      </span>
-                      {service}
+                      {on && <Check size={13} strokeWidth={3} aria-hidden />}
+                      <span>{s}</span>
                     </button>
                   );
                 })}
               </div>
-            </div>
+            </fieldset>
 
-            {/* Status banner — both states stacked in one grid cell so the container
-                is as tall as the taller of them and neither is absolutely positioned.
-                Cross-fading in CSS keeps the exit animation without a presence
-                library; `inert` keeps the hidden banner's button out of the tab
-                order and off screen readers. */}
-            <div className="mt-8 grid min-h-[74px]">
-              <div
-                inert={!ready}
-                className={`col-start-1 row-start-1 flex flex-wrap items-center justify-between gap-4 border border-rule bg-ground-2 px-5 py-4 transition-[opacity,transform] duration-300 ${
-                  ready ? 'opacity-100' : '-translate-y-2 opacity-0'
-                }`}
-              >
-                <p className="label max-w-[42ch] text-ink">
-                  READY TO TALK ABOUT: {selected.join(' · ')}
-                </p>
-                <button
-                  type="button"
-                  onClick={send}
-                  data-cursor="SEND"
-                  className="label flex items-center gap-1 text-ink underline decoration-rule underline-offset-4 transition-colors hover:decoration-ink"
-                >
-                  LET&apos;S GO
-                  <ArrowUpRight size={13} />
-                </button>
-              </div>
-
-              <p
-                aria-hidden={ready}
-                className={`label col-start-1 row-start-1 border border-transparent px-5 py-4 text-ink-dim transition-opacity duration-300 ${
-                  ready ? 'pointer-events-none opacity-0' : 'opacity-100'
-                }`}
-              >
-                NOTHING SELECTED — OR JUST WRITE BELOW.
-              </p>
-            </div>
-          </div>
-
-          {/* Right: the form itself */}
-          <div>
-            <form
-              className="border-t border-rule"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void send();
-              }}
-            >
-              {[
-                { id: 'name', label: 'YOUR NAME', value: name, set: setName, type: 'text' },
-                {
-                  id: 'email',
-                  label: hasEmail ? 'YOUR EMAIL' : 'YOUR EMAIL OR DISCORD TAG',
-                  value: from,
-                  set: setFrom,
-                  type: hasEmail ? 'email' : 'text',
-                },
-              ].map((field) => (
-                <div key={field.id} className="border-b border-rule py-5">
-                  <label htmlFor={field.id} className="label mb-3 block text-ink-dim">
-                    {field.label}
-                  </label>
-                  <input
-                    id={field.id}
-                    name={field.id}
-                    type={field.type}
-                    required
-                    value={field.value}
-                    onChange={(e) => field.set(e.target.value)}
-                    autoComplete={field.id === 'email' ? 'email' : 'name'}
-                    className="w-full bg-transparent text-lg text-ink outline-none placeholder:text-rule focus:placeholder:text-ink-dim"
-                    placeholder="—"
-                  />
-                </div>
-              ))}
-
-              <div className="border-b border-rule py-5">
-                <label htmlFor="message" className="label mb-3 block text-ink-dim">
-                  WHAT ARE YOU BUILDING?
+            <div className="mt-10 grid gap-8 sm:grid-cols-2">
+              <div>
+                <label htmlFor="name" className="label text-ink">
+                  Your name
                 </label>
-                <textarea
-                  id="message"
-                  name="message"
+                <input id="name" name="name" required autoComplete="name" className={field} />
+              </div>
+              <div>
+                <label htmlFor="from" className="label text-ink">
+                  Email or Discord tag
+                </label>
+                <input
+                  id="from"
+                  name="from"
                   required
-                  rows={5}
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  className="w-full resize-none bg-transparent text-lg leading-relaxed text-ink outline-none placeholder:text-rule focus:placeholder:text-ink-dim"
-                  placeholder="—"
+                  autoComplete="email"
+                  className={field}
                 />
               </div>
+            </div>
 
-              <div className="mt-8 flex flex-wrap items-center gap-6">
-                <MagneticButton
-                  label="SEND"
-                  type="submit"
-                  className="label border border-ink px-8 py-4 text-ink transition-colors duration-300 hover:bg-ink hover:text-ground"
-                >
-                  {hasEmail ? 'SEND IT' : 'COPY & OPEN DISCORD'}
-                  <ArrowUpRight size={14} />
-                </MagneticButton>
+            <div className="mt-8">
+              <label htmlFor="message" className="label text-ink">
+                What are you building?
+              </label>
+              <textarea
+                id="message"
+                name="message"
+                required
+                rows={4}
+                className={`${field} resize-y leading-relaxed`}
+              />
+            </div>
 
-                <p className="label max-w-[28ch] text-[9px] leading-relaxed text-ink-dim">
-                  {copied
-                    ? 'COPIED — PASTE IT IN THE SERVER OR DM @' +
-                      contact.discordId.toUpperCase()
-                    : hasEmail
-                      ? 'OPENS YOUR MAIL CLIENT — NOTHING IS STORED ON THIS SITE.'
-                      : 'COPIES YOUR BRIEF, THEN OPENS THE DISCORD INVITE — NOTHING IS STORED ON THIS SITE.'}
-                </p>
-              </div>
-            </form>
-
-            {/* Direct routes, for people who hate forms. */}
-            <ul className="mt-12 border-t border-rule">
-              {site.socials.map((s) => (
-                <li key={s.label} className="border-b border-rule">
-                  <a
-                    href={s.href}
-                    target={s.href.startsWith('mailto:') ? undefined : '_blank'}
-                    rel="noreferrer"
-                    data-cursor="OPEN"
-                    className="group flex items-center justify-between py-4 transition-colors hover:text-ink-dim"
-                  >
-                    <span className="label">{s.label}</span>
-                    <ArrowUpRight
-                      size={16}
-                      className="transition-transform duration-300 group-hover:-translate-y-1 group-hover:translate-x-1"
+            <div className="mt-8" aria-live="polite">
+              {brief ? (
+                <div className="border border-ember p-5">
+                  <p className="text-base">
+                    {copied
+                      ? 'Your message is ready and copied. Send it from:'
+                      : 'Your message is ready. Send it from:'}
+                  </p>
+                  {!copied && (
+                    <textarea
+                      readOnly
+                      value={`${brief.subject}\n${brief.body}`}
+                      rows={6}
+                      aria-label="Your message"
+                      onFocus={(e) => e.currentTarget.select()}
+                      className="mt-4 w-full border border-rule bg-ground-2 p-3 font-mono text-sm"
                     />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
+                  )}
+                  <div className="mt-5 flex flex-wrap gap-2">
+                    {routes.map((r) => (
+                      <a
+                        key={r.label}
+                        href={r.href}
+                        target={r.href.startsWith('http') ? '_blank' : undefined}
+                        rel="noreferrer"
+                        data-cursor="link"
+                        className="button inline-flex items-center gap-2"
+                      >
+                        {r.label}
+                        <ArrowUpRight size={15} aria-hidden />
+                      </a>
+                    ))}
+                  </div>
+                  <p className="mt-4 text-sm text-ink-dim">
+                    {hasEmail
+                      ? 'Gmail and the mail app open filled in. On Discord, paste it.'
+                      : 'Paste it in the server, or send it to @' + contact.discordId + '.'}
+                  </p>
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                  <button type="submit" data-cursor="link" className="button">
+                    Write the message
+                  </button>
+                  <p className="max-w-[38ch] text-sm text-ink-dim">
+                    You choose how to send it next. Nothing is stored here.
+                  </p>
+                </div>
+              )}
+            </div>
+          </form>
         </div>
       </div>
     </section>
