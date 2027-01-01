@@ -175,11 +175,13 @@
 
 
 
+
 <!--STARTS_HERE_QUOTE_CARD-->
 <p align="center">
-    <img src="https://readme-daily-quotes.vercel.app/api?author=Criss%20Jami&quote=When%20you're%20the%20only%20sane%20person%2C%20you%20look%20like%20the%20only%20insane%20person.&theme=dark&bg_color=060607&author_color=8d8d88&accent_color=f2f0eb" alt="Quote of the day">
+    <img src="https://readme-daily-quotes.vercel.app/api?author=Og%20Mandino&quote=Forget%20mistakes.%20Forget%20failure.%20Forget%20everything%20except%20what%20you%20are%20going%20to%20do%20now%20and%20do%20it.%20Today%20is%20your%20lucky%20day!&theme=dark&bg_color=060607&author_color=8d8d88&accent_color=f2f0eb" alt="Quote of the day">
 </p>
 <!--ENDS_HERE_QUOTE_CARD-->
+
 
 
 
